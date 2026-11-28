@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f8fc">
-<title>TTFY.DOWN – Tải video</title>
+<title>TTFY.DOWN – Tải video TikTok</title>
 <style>
 :root{--ink:#172033;--muted:#68738a;--line:#e5e9f2;--blue:#5367e8;--blue2:#7959e8;--bg:#f7f8fc;--card:#fff;--soft:#f0f3ff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
@@ -33,32 +33,20 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
 <main class="wrap">
   <section class="hero">
     <span class="eyebrow">NHANH · ĐƠN GIẢN · DỄ DÙNG</span>
-    <h1>Tải video đa nền tảng</h1>
-    <p>Dán liên kết TikTok, Facebook hoặc YouTube để xem các tùy chọn được hỗ trợ. Chỉ xử lý nội dung bạn sở hữu hoặc được phép sử dụng.</p>
+    <h1>Tải video TikTok</h1>
+    <p>Dán liên kết video TikTok để kiểm tra và xử lý. Chỉ sử dụng nội dung bạn sở hữu hoặc được phép sử dụng.</p>
   </section>
 
   <div class="ad" aria-label="Vị trí quảng cáo">VỊ TRÍ QUẢNG CÁO 1 · 728 × 90 (có thể thay bằng mã quảng cáo sau)</div>
 
   <section class="main-card" aria-label="Công cụ liên kết video">
-    <div class="platforms" role="group" aria-label="Chọn nền tảng">
-      <button class="platform" data-platform="tiktok" aria-pressed="true"><span>♪</span>TikTok</button>
-      <button class="platform" data-platform="facebook" aria-pressed="false"><span>ⓕ</span>Facebook</button>
-      <button class="platform" data-platform="youtube" aria-pressed="false"><span>▶</span>YouTube</button>
-    </div>
     <label class="label" for="videoUrl">Dán liên kết video tại đây</label>
     <div class="urlrow">
-      <input id="videoUrl" type="url" placeholder="https://..." autocomplete="url">
+      <input id="videoUrl" type="url" placeholder="Dán liên kết TikTok tại đây..." autocomplete="url">
       <button class="paste" id="pasteBtn" type="button">Dán liên kết</button>
     </div>
-    <div class="options">
-      <label><input type="radio" name="kind" value="video" checked> Video</label>
-      <label><input type="radio" name="kind" value="audio"> Âm thanh (nếu được hỗ trợ)</label>
-      <label>Chất lượng
-        <select id="quality"><option value="best">Tốt nhất có sẵn</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select>
-      </label>
-    </div>
     <button class="primary" id="submitBtn" type="button">Kiểm tra liên kết</button>
-    <div class="notice">Lưu ý: giao diện mẫu chưa tự tải video. Cần kết nối máy chủ/API hợp lệ trước khi chức năng xử lý hoạt động.</div>
+    <div class="notice">Chỉ hỗ trợ liên kết TikTok công khai mà máy chủ có thể truy cập. Không nhập mật khẩu hoặc mã đăng nhập TikTok.</div>
     <div class="status" id="status" role="status"></div>
   </section>
 
@@ -72,7 +60,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
 
   <section id="guide" class="section">
     <h2>Cách sử dụng</h2>
-    <ol><li>Chọn TikTok, Facebook hoặc YouTube.</li><li>Sao chép liên kết của nội dung bạn có quyền sử dụng.</li><li>Dán liên kết và nhấn “Kiểm tra liên kết”.</li><li>Nếu nền tảng/API hỗ trợ, làm theo tùy chọn được máy chủ trả về.</li></ol>
+    <ol><li>Mở video TikTok bạn có quyền sử dụng.</li><li>Sao chép liên kết video.</li><li>Dán liên kết vào ô phía trên và nhấn “Kiểm tra liên kết”.</li><li>Nếu máy chủ hỗ trợ liên kết đó, làm theo hướng dẫn tiếp theo.</li></ol>
   </section>
 
   <div class="ad" aria-label="Vị trí quảng cáo">VỊ TRÍ QUẢNG CÁO 3 · TRƯỚC CHÂN TRANG</div>
@@ -80,18 +68,12 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
   <section id="about" class="section">
     <h2>Câu hỏi thường gặp</h2>
     <div class="faq"><strong>Có thể tải mọi video không?</strong><span>Không. Quyền truy cập phụ thuộc nền tảng, quyền sở hữu, cài đặt riêng tư và API được cấp.</span></div>
-    <div class="faq"><strong>Trang có cần mật khẩu TikTok/Facebook/Google không?</strong><span>Không nên yêu cầu người dùng gửi mật khẩu. Nếu cần xác thực, hãy dùng luồng OAuth chính thức.</span></div>
-    <div class="faq"><strong>Vì sao một số liên kết không xử lý được?</strong><span>Video riêng tư, bị giới hạn khu vực, bản quyền hoặc nền tảng không cấp quyền API có thể không được hỗ trợ.</span></div>
+    <div class="faq"><strong>Trang có cần mật khẩu TikTok không?</strong><span>Không. TTFY.DOWN không yêu cầu mật khẩu, mã OTP hoặc thông tin đăng nhập TikTok.</span></div>
+    <div class="faq"><strong>Vì sao một số liên kết TikTok không xử lý được?</strong><span>Video riêng tư, bị giới hạn truy cập, bị gỡ hoặc nguồn video không khả dụng có thể không được hỗ trợ.</span></div>
   </section>
 </main>
-<footer><div class="wrap foot"><span>© 2026 LinkMate · Công cụ liên kết video</span><span>Chỉ sử dụng nội dung hợp pháp và được cho phép.</span></div></footer>
+<footer><div class="wrap foot"><span>© 2026 TTFY.DOWN · Công cụ hỗ trợ video TikTok</span><span>Chỉ sử dụng nội dung hợp pháp và được cho phép.</span></div></footer>
 <script>
-const buttons=[...document.querySelectorAll('.platform')];
-let platform='tiktok';
-buttons.forEach(btn=>btn.addEventListener('click',()=>{
-  platform=btn.dataset.platform;
-  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
-}));
 const input=document.getElementById('videoUrl');
 const statusBox=document.getElementById('status');
 document.getElementById('pasteBtn').addEventListener('click',async()=>{
@@ -101,10 +83,10 @@ document.getElementById('pasteBtn').addEventListener('click',async()=>{
 function status(message,warning=false){statusBox.textContent=message;statusBox.style.background=warning?'#fff4e8':'#eef8f1';statusBox.style.color=warning?'#80520d':'#24623c';statusBox.classList.add('show');}
 function detectPlatform(url){
   try{
-    const host=new URL(url).hostname.toLowerCase().replace(/^www\./,'');
-    if(host==='tiktok.com'||host.endsWith('.tiktok.com'))return 'tiktok';
-    if(host==='facebook.com'||host.endsWith('.facebook.com')||host==='fb.watch')return 'facebook';
-    if(host==='youtube.com'||host.endsWith('.youtube.com')||host==='youtu.be')return 'youtube';
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./,'');
+    if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+        (host === 'tiktok.com' || host.endsWith('.tiktok.com'))) return 'tiktok';
   }catch{}
   return null;
 }
@@ -116,12 +98,7 @@ document.getElementById('submitBtn').addEventListener('click', async () => {
   const button = document.getElementById('submitBtn');
 
   if (!detected) {
-    status('Liên kết chưa hợp lệ hoặc không thuộc TikTok, Facebook hay YouTube.', true);
-    return;
-  }
-
-  if (detected !== platform) {
-    status('Liên kết này thuộc ' + detected + '. Hãy chọn đúng nền tảng.', true);
+    status('Vui lòng nhập một liên kết TikTok hợp lệ (tiktok.com).', true);
     return;
   }
 
@@ -144,9 +121,7 @@ document.getElementById('submitBtn').addEventListener('click', async () => {
     }
 
     status(
-      'Kết nối máy chủ thành công! Đã nhận diện nền tảng: ' +
-      data.platform.toUpperCase() +
-      '. Đây mới là bước kiểm tra liên kết, chưa tải video.',
+      'Máy chủ đã nhận liên kết TikTok. Đây mới là bước kiểm tra, chưa xác nhận tải video thành công.,
       false
     );
 
