@@ -23,6 +23,16 @@ button:disabled{opacity:.6;cursor:wait}.hint{font-size:13px;color:var(--muted);m
 .info{max-width:700px;margin:28px auto 50px;display:grid;gap:12px}.info article{background:white;border:1px solid var(--line);border-radius:15px;padding:17px}.info h2{font-size:17px;margin:0 0 5px}.info p{margin:0;color:var(--muted);font-size:14px}
 footer{border-top:1px solid var(--line);padding:24px 0 34px;color:var(--muted);font-size:13px}
 @media(max-width:560px){.hero{padding-top:44px}.inputrow{flex-direction:column}.paste{width:100%}}
+
+/* Local MP4 converter */
+.convert-card{max-width:700px;margin:18px auto 28px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,30px);box-shadow:0 16px 45px #24315c0b}
+.convert-card h2{font-size:21px;margin:0 0 7px}.convert-card .sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+.dropzone{border:2px dashed #cbd3e5;border-radius:15px;padding:25px 15px;text-align:center;background:#fafbff;cursor:pointer}
+.dropzone strong{display:block;margin-bottom:5px}.dropzone span{font-size:13px;color:var(--muted)}
+.convert-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}.convert-controls button{background:var(--blue);color:#fff;flex:1}.convert-controls button:disabled{opacity:.55}.file-name{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.progress-wrap{height:9px;background:#edf0f7;border-radius:99px;overflow:hidden;margin-top:15px}.progress-bar{height:100%;width:0;background:linear-gradient(90deg,#5367e8,#7959e8);transition:width .2s}
+.convert-status{font-size:13px;color:var(--muted);margin-top:9px;min-height:20px}.download-link{display:none;margin-top:14px;text-align:center;text-decoration:none;background:#eaf7ee;color:#21643b;padding:13px;border-radius:11px;font-weight:800}.convert-note{font-size:12px;color:var(--muted);margin:14px 0 0}
+@media(max-width:560px){.convert-controls{flex-direction:column;align-items:stretch}.convert-controls button{width:100%}}
 </style>
 </head>
 <body>
@@ -37,7 +47,22 @@ footer{border-top:1px solid var(--line);padding:24px 0 34px;color:var(--muted);f
 <div id="status" class="status" role="status" aria-live="polite"></div>
 <section id="preview" class="preview" hidden></section>
 </section>
-<section class="info" id="guide">
+
+<section class="convert-card" id="converter">
+ <h2>Chuyển video của bạn sang MP4</h2>
+ <p class="sub">Chọn video có sẵn trên điện thoại hoặc máy tính. Việc xử lý diễn ra ngay trong trình duyệt.</p>
+ <input id="localVideo" type="file" accept="video/*" hidden>
+ <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Chọn video từ thiết bị">
+  <strong>Chọn hoặc thả video vào đây</strong><span>Hỗ trợ video phổ biến · Tối đa 200 MB mỗi tệp</span>
+ </div>
+ <div class="file-name" id="fileName">Chưa chọn video</div>
+ <div class="convert-controls"><button id="convertBtn" type="button" disabled>Chuyển đổi sang MP4</button></div>
+ <div class="progress-wrap" aria-label="Tiến trình"><div class="progress-bar" id="progressBar"></div></div>
+ <div class="convert-status" id="convertStatus" role="status" aria-live="polite">Chọn một video để bắt đầu.</div>
+ <a class="download-link" id="downloadMp4" download="ttdl-video.mp4">Tải video MP4</a>
+ <p class="convert-note">Chỉ xử lý video bạn sở hữu hoặc được phép sử dụng. Công cụ không lấy video từ TikTok và không xóa watermark đã có trong video nguồn. Lần đầu sử dụng cần tải bộ xử lý FFmpeg từ CDN; video không được gửi lên máy chủ TTDL.</p>
+</section>
+\n<section class="info" id="guide">
 <article><h2>① Dán liên kết</h2><p>Sao chép đường dẫn video TikTok rồi dán vào ô phía trên.</p></article>
 <article><h2>② Xem trước</h2><p>Video được phát bằng trình phát nhúng chính thức của TikTok nếu còn công khai và khả dụng.</p></article>
 <article><h2>③ Lưu video có quyền sử dụng</h2><p>Nếu chủ video bật tính năng tải xuống, hãy mở video trên TikTok và dùng chức năng Lưu video chính thức. TTDL không gỡ watermark hoặc vượt qua cài đặt tải xuống của chủ sở hữu.</p></article>
@@ -68,4 +93,57 @@ button.addEventListener("click",async()=>{
 });
 input.addEventListener("keydown",e=>{if(e.key==="Enter")button.click()});
 </script>
-</body></html>
+
+<script type="module">
+const picker=document.getElementById("localVideo"),drop=document.getElementById("dropzone"),convert=document.getElementById("convertBtn"),fileName=document.getElementById("fileName"),convertStatus=document.getElementById("convertStatus"),progressBar=document.getElementById("progressBar"),download=document.getElementById("downloadMp4");
+let selectedFile=null,ffmpeg=null,outputUrl=null,loadingPromise=null;
+function setConvertStatus(message){convertStatus.textContent=message}
+function selectFile(file){
+ if(!file)return;
+ if(!file.type.startsWith("video/")){setConvertStatus("Tệp đã chọn không phải video.");return}
+ if(file.size>200*1024*1024){setConvertStatus("Tệp vượt quá giới hạn 200 MB. Hãy chọn video nhỏ hơn.");return}
+ selectedFile=file;fileName.textContent=file.name+" · "+(file.size/1024/1024).toFixed(1)+" MB";convert.disabled=false;
+ download.style.display="none";if(outputUrl){URL.revokeObjectURL(outputUrl);outputUrl=null}
+ progressBar.style.width="0%";setConvertStatus("Đã chọn video. Nhấn nút để chuyển đổi.");
+}
+drop.addEventListener("click",()=>picker.click());drop.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();picker.click()}});
+picker.addEventListener("change",()=>selectFile(picker.files?.[0]));
+for(const ev of ["dragenter","dragover"])drop.addEventListener(ev,e=>{e.preventDefault();drop.style.borderColor="#5367e8"});
+for(const ev of ["dragleave","drop"])drop.addEventListener(ev,e=>{e.preventDefault();drop.style.borderColor="#cbd3e5"});
+drop.addEventListener("drop",e=>selectFile(e.dataTransfer?.files?.[0]));
+async function getFFmpeg(){
+ if(ffmpeg)return ffmpeg;if(loadingPromise)return loadingPromise;
+ loadingPromise=(async()=>{
+  setConvertStatus("Đang tải bộ xử lý video lần đầu. Vui lòng giữ trang mở...");
+  const {FFmpeg}=await import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js");
+  const {toBlobURL}=await import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js");
+  const engine=new FFmpeg();engine.on("log",({message})=>{if(message){}});
+  engine.on("progress",({progress})=>{if(Number.isFinite(progress))progressBar.style.width=Math.max(0,Math.min(99,progress*100))+"%"});
+  const base="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
+  await engine.load({coreURL:await toBlobURL(base+"/ffmpeg-core.js","text/javascript"),wasmURL:await toBlobURL(base+"/ffmpeg-core.wasm","application/wasm")});
+  ffmpeg=engine;return engine;
+ })();
+ try{return await loadingPromise}catch(err){loadingPromise=null;throw err}
+}
+convert.addEventListener("click",async()=>{
+ if(!selectedFile)return;
+ convert.disabled=true;download.style.display="none";progressBar.style.width="0%";
+ let engine,inputName="input-video",outputName="ttdl-output.mp4";
+ try{
+  engine=await getFFmpeg();setConvertStatus("Đang chuẩn bị video...");
+  const ext=(selectedFile.name.split(".").pop()||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";inputName="input-video."+ext;
+  await engine.writeFile(inputName,new Uint8Array(await selectedFile.arrayBuffer()));
+  setConvertStatus("Đang chuyển đổi. Không đóng trang trong lúc xử lý...");
+  const code=await engine.exec(["-i",inputName,"-c:v","libx264","-preset","ultrafast","-crf","23","-c:a","aac","-b:a","128k","-movflags","+faststart",outputName]);
+  if(code!==0)throw new Error("FFmpeg không thể chuyển đổi tệp này.");
+  const data=await engine.readFile(outputName);const blob=new Blob([data.buffer],{type:"video/mp4"});
+  if(!blob.size)throw new Error("Tệp MP4 đầu ra rỗng.");
+  if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=URL.createObjectURL(blob);
+  download.href=outputUrl;download.download=(selectedFile.name.replace(/\.[^.]+$/,"")||"ttdl-video")+".mp4";download.style.display="block";
+  progressBar.style.width="100%";setConvertStatus("Hoàn tất! MP4 đã sẵn sàng trên thiết bị của bạn.");
+ }catch(err){console.error(err);setConvertStatus("Chuyển đổi chưa thành công: "+(err?.message||"Lỗi không xác định")+". Hãy thử video khác hoặc tệp nhỏ hơn.");}
+ finally{if(engine){try{await engine.deleteFile(inputName)}catch{}try{await engine.deleteFile(outputName)}catch{}}convert.disabled=!selectedFile}
+});
+window.addEventListener("beforeunload",()=>{if(outputUrl)URL.revokeObjectURL(outputUrl)});
+</script>
+\n</body></html>
