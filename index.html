@@ -24,6 +24,8 @@ header{height:72px;background:#fff;border-bottom:1px solid var(--line);display:f
 .tool-row label{font-weight:700;font-size:14px}.tool-row select{min-width:145px;border:1px solid var(--line);border-radius:10px;padding:10px;background:white;color:var(--ink);font:inherit}
 .download-action{width:100%;border:0;border-radius:12px;padding:14px;background:#e9ecf5;color:#69738a;font:inherit;font-weight:800;cursor:not-allowed}
 .tools-hint{margin:12px 0 0;line-height:1.5}
+.file-row{align-items:flex-start;flex-direction:column}.file-row input{max-width:100%;font:inherit;font-size:13px}
+.download-action{cursor:pointer}.download-action:disabled{opacity:.6;cursor:wait}
 .notice{margin:14px 0 0;padding:12px 14px;border-radius:11px;background:#f7f8fc;color:var(--muted);font-size:13px}.status{display:none;margin-top:14px;padding:13px;border-radius:11px;background:#fff8e8;color:#795510;font-size:14px}.status.show{display:block}.preview{margin-top:18px}.preview-frame{width:min(100%,360px);aspect-ratio:9/16;margin:0 auto;border:0;border-radius:16px;display:block;background:#111}.preview-note{font-size:13px;color:var(--muted);text-align:center;margin:10px 0 0}
 .features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:30px 0}.feature{background:white;border:1px solid var(--line);border-radius:16px;padding:18px}.feature .ico{font-size:23px}.feature h3{margin:7px 0 4px;font-size:16px}.feature p{margin:0;color:var(--muted);font-size:13px}
 .section{margin:38px 0}.section h2{font-size:23px;letter-spacing:-.5px}.section p,.section li{color:var(--muted)}.faq{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0}.faq strong{display:block;margin-bottom:4px}
@@ -73,8 +75,12 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
           <option value="mp3">Âm thanh MP3</option>
         </select>
       </div>
-      <button class="download-action" id="downloadBtn" type="button">Tải xuống</button>
-      <p class="tools-hint" id="downloadHint" role="status">Chưa có nguồn tệp tải xuống được cấp phép. Trình phát nhúng TikTok không cung cấp tệp gốc để TTDL tải hoặc chuyển đổi.</p>
+      <div class="tool-row file-row">
+        <label for="sourceFile">Chọn tệp âm thanh của bạn</label>
+        <input id="sourceFile" type="file" accept="audio/*">
+      </div>
+      <button class="download-action" id="downloadBtn" type="button">Chuyển và tải MP3</button>
+      <p class="tools-hint" id="downloadHint" role="status">MP3 hiện hỗ trợ tệp âm thanh do bạn chọn. Tệp được xử lý ngay trên trình duyệt, không tải lên máy chủ. Chuyển đổi video MP4 và tải trực tiếp từ TikTok chưa được hỗ trợ.</p>
     </div>
 
     <div class="status" id="status" role="status"></div>
@@ -104,7 +110,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
   </section>
 </main>
 <footer><div class="wrap foot"><span>© 2026 TTDL · Công cụ hỗ trợ video TikTok</span><span>Chỉ sử dụng nội dung hợp pháp và được cho phép.</span></div></footer>
-<script>
+<script>\n<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js" defer></script>
 const input=document.getElementById('videoUrl');
 const statusBox=document.getElementById('status');
 const previewBox=document.getElementById('preview');
@@ -162,16 +168,61 @@ function renderPreview(data){
   previewBox.hidden=false;
 }
 
-document.getElementById('downloadBtn').addEventListener('click',()=>{
-  const format=document.getElementById('formatSelect').value;
-  const quality=document.getElementById('qualitySelect').value;
-  showStatus('Tải '+format.toUpperCase()+' ở chất lượng '+quality+' chưa khả dụng: TTDL chưa có nguồn tệp được cấp phép. Không thể lấy tệp trực tiếp từ trình phát nhúng TikTok.',true);
-});
+document.getElementById('formatSelect').value='mp3';
 document.getElementById('formatSelect').addEventListener('change',()=>{
   const format=document.getElementById('formatSelect').value;
-  document.getElementById('downloadHint').textContent=format==='mp3'
-    ?'MP3 cần một tệp âm thanh/video đầu vào mà bạn có quyền sử dụng và bộ chuyển đổi được triển khai an toàn. Chức năng đang chờ hoàn thiện.'
-    :'Chất lượng chỉ có thể chọn trong các mức thực sự được nguồn tệp cung cấp. Trình phát nhúng TikTok không cung cấp tệp gốc.';
+  const hint=document.getElementById('downloadHint');
+  const btn=document.getElementById('downloadBtn');
+  if(format==='mp3'){
+    hint.textContent='MP3: chọn tệp âm thanh bạn sở hữu hoặc được phép sử dụng. Việc chuyển đổi diễn ra ngay trên trình duyệt.';
+    btn.textContent='Chuyển và tải MP3';
+  }else{
+    hint.textContent='MP4 và chọn độ phân giải cần bộ xử lý video riêng; chưa khả dụng trong bản thử nghiệm này. TTDL không lấy tệp trực tiếp từ trình phát TikTok.';
+    btn.textContent='MP4 chưa khả dụng';
+  }
+});
+document.getElementById('downloadBtn').addEventListener('click',async()=>{
+  const format=document.getElementById('formatSelect').value;
+  const file=document.getElementById('sourceFile').files[0];
+  if(format!=='mp3'){showStatus('Chuyển đổi MP4/chọn chất lượng video chưa được triển khai. Chức năng tải từ TikTok cũng chưa khả dụng.',true);return;}
+  if(!file){showStatus('Hãy chọn một tệp âm thanh trước.',true);return;}
+  if(!file.type.startsWith('audio/')){showStatus('Hiện chỉ nhận tệp âm thanh. Video MP4 chưa được hỗ trợ.',true);return;}
+  const btn=document.getElementById('downloadBtn');
+  btn.disabled=true;btn.textContent='Đang chuyển đổi...';
+  try{
+    if(!window.lamejs) throw new Error('Không tải được bộ mã hóa MP3. Hãy kiểm tra kết nối rồi thử lại.');
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx) throw new Error('Trình duyệt không hỗ trợ giải mã âm thanh.');
+    const ctx=new AudioCtx();
+    try{
+      const buffer=await file.arrayBuffer();
+      const decoded=await ctx.decodeAudioData(buffer);
+      const channels=Math.min(2,decoded.numberOfChannels),rate=44100;
+      const encoder=new lamejs.Mp3Encoder(channels,rate,192),chunks=[];
+      const left=decoded.getChannelData(0);
+      const right=channels===2?decoded.getChannelData(1):left;
+      const chunkSize=1152;
+      const to16=(data,start,end)=>{
+        const out=new Int16Array(end-start);
+        for(let i=start;i<end;i++){const v=Math.max(-1,Math.min(1,data[i]));out[i-start]=v<0?v*32768:v*32767;}
+        return out;
+      };
+      for(let i=0;i<decoded.length;i+=chunkSize){
+        const end=Math.min(i+chunkSize,decoded.length);
+        const l=to16(left,i,end),r=channels===2?to16(right,i,end):undefined;
+        const part=channels===2?encoder.encodeBuffer(l,r):encoder.encodeBuffer(l);
+        if(part.length)chunks.push(new Uint8Array(part));
+      }
+      const tail=encoder.flush();if(tail.length)chunks.push(new Uint8Array(tail));
+      const blob=new Blob(chunks,{type:'audio/mpeg'});
+      const url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=url;a.download=(file.name.replace(/\.[^.]+$/,'')||'audio')+'.mp3';
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      showStatus('Đã chuyển đổi xong MP3. Tệp được xử lý cục bộ trên thiết bị của bạn.',false);
+    }finally{await ctx.close();}
+  }catch(error){showStatus('Không thể chuyển đổi: '+error.message,true);}
+  finally{btn.disabled=false;btn.textContent='Chuyển và tải MP3';}
 });
 button.addEventListener('click',async()=>{
   const url=input.value.trim();
