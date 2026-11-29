@@ -3,16 +3,16 @@
   card.className = 'media-tools-card';
   card.innerHTML = `
     <h2>🎞 Công cụ MP4 & MP3</h2>
-    <p class="media-tools-desc">Chọn tệp do bạn sở hữu hoặc được phép sử dụng. Tệp được xử lý ngay trên thiết bị, không tải lên máy chủ TTDL.</p>
+    <p class="media-tools-desc">Chọn tệp video hoặc âm thanh bạn sở hữu hay được phép sử dụng. Việc xử lý diễn ra trên thiết bị, không tải tệp lên máy chủ TTDL.</p>
     <label class="media-tools-label" for="mediaFile">Chọn tệp MP4 hoặc âm thanh</label>
     <input id="mediaFile" class="media-tools-input" type="file" accept="video/mp4,.mp4,audio/*">
     <p id="mediaFileInfo" class="media-tools-info" aria-live="polite">Chưa chọn tệp.</p>
     <div class="media-tools-actions">
       <button id="saveMp4Btn" type="button" disabled>Tải bản MP4 gốc</button>
-      <button id="makeMp3Btn" type="button" disabled>Chuyển sang MP3</button>
+      <button id="makeMp3Btn" type="button" disabled>Trích xuất / chuyển MP3</button>
     </div>
-    <p id="mediaToolsStatus" class="media-tools-status" role="status">MP4: chỉ lưu bản MP4 bạn đã chọn. MP3: chuyển đổi từ tệp âm thanh tương thích; chưa trích xuất âm thanh từ link TikTok hoặc video.</p>
-    <p class="media-tools-foot">Lưu ý: Tải MP4 trực tiếp từ liên kết TikTok chưa khả dụng vì TTDL chưa có nguồn/API tải xuống được cấp phép. Không dùng công cụ này để tải nội dung khi chưa có quyền.</p>
+    <p id="mediaToolsStatus" class="media-tools-status" role="status">MP4: tải lại tệp gốc đã chọn. MP3: chuyển tệp âm thanh hoặc trích xuất âm thanh từ video MP4 tương thích trong trình duyệt.</p>
+    <p class="media-tools-foot">Tải trực tiếp video TikTok và chọn chất lượng từ nguồn TikTok chưa khả dụng: backend chưa có nguồn tải được cấp phép và dữ liệu độ phân giải. TTDL không vượt giới hạn truy cập của nền tảng.</p>
   `;
   const preview = document.getElementById('preview');
   preview.insertAdjacentElement('afterend', card);
@@ -33,127 +33,153 @@
   `;
   document.head.appendChild(style);
 
-  const fileInput = document.getElementById('mediaFile');
-  const info = document.getElementById('mediaFileInfo');
-  const status = document.getElementById('mediaToolsStatus');
-  const mp4Button = document.getElementById('saveMp4Btn');
-  const mp3Button = document.getElementById('makeMp3Btn');
-  let selectedFile = null;
+  const fileInput=document.getElementById('mediaFile');
+  const info=document.getElementById('mediaFileInfo');
+  const status=document.getElementById('mediaToolsStatus');
+  const mp4Button=document.getElementById('saveMp4Btn');
+  const mp3Button=document.getElementById('makeMp3Btn');
+  let selectedFile=null;
 
-  function report(message, error = false) {
-    status.textContent = message;
-    status.style.background = error ? '#fff4e8' : '#eef8f1';
-    status.style.color = error ? '#80520d' : '#24623c';
+  const isMp4=file=>!!file&&(file.type==='video/mp4'||/\.mp4$/i.test(file.name));
+  const isAudio=file=>!!file&&file.type.startsWith('audio/');
+
+  function report(message,error=false){
+    status.textContent=message;
+    status.style.background=error?'#fff4e8':'#eef8f1';
+    status.style.color=error?'#80520d':'#24623c';
+  }
+  function setBusy(busy){
+    mp3Button.disabled=busy||!selectedFile||(!isMp4(selectedFile)&&!isAudio(selectedFile));
+    mp4Button.disabled=busy||!isMp4(selectedFile);
+  }
+  fileInput.addEventListener('change',()=>{
+    selectedFile=fileInput.files&&fileInput.files[0]||null;
+    if(!selectedFile){info.textContent='Chưa chọn tệp.';setBusy(false);return;}
+    info.textContent=selectedFile.name+' · '+(selectedFile.size/1024/1024).toFixed(2)+' MB';
+    setBusy(false);
+    report(isMp4(selectedFile)?'Đã nhận video MP4. Bạn có thể tải bản gốc hoặc thử trích xuất âm thanh thành MP3.'
+      :isAudio(selectedFile)?'Đã nhận tệp âm thanh. Có thể chuyển sang MP3.'
+      :'Định dạng chưa được hỗ trợ.',!isMp4(selectedFile)&&!isAudio(selectedFile));
+  });
+
+  mp4Button.addEventListener('click',()=>{
+    if(!isMp4(selectedFile))return;
+    const url=URL.createObjectURL(selectedFile);
+    const link=document.createElement('a');
+    link.href=url;link.download=selectedFile.name;
+    document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    report('Đã tải bản MP4 gốc bạn chọn. TTDL không thay đổi chất lượng hoặc logo của tệp.');
+  });
+
+  async function encodeMp3(audioBuffer,baseName){
+    if(!window.lamejs||!window.lamejs.Mp3Encoder)throw new Error('Không tải được bộ mã hóa MP3. Hãy kiểm tra kết nối và tải lại trang.');
+    const channels=Math.min(2,audioBuffer.numberOfChannels);
+    const targetRate=44100;
+    let buffer=audioBuffer;
+    if(buffer.sampleRate!==targetRate||buffer.numberOfChannels!==channels){
+      const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+      if(!Offline)throw new Error('Trình duyệt không hỗ trợ chuẩn hóa âm thanh.');
+      const length=Math.ceil(buffer.length*targetRate/buffer.sampleRate);
+      const offline=new Offline(channels,length,targetRate);
+      const source=offline.createBufferSource();source.buffer=buffer;source.connect(offline.destination);source.start(0);
+      buffer=await offline.startRendering();
+    }
+    const encoder=new lamejs.Mp3Encoder(channels,targetRate,128),chunks=[];
+    const left=buffer.getChannelData(0),right=channels===2?buffer.getChannelData(1):null;
+    const toInt16=(data,start,end)=>{
+      const out=new Int16Array(end-start);
+      for(let i=start;i<end;i++){const sample=Math.max(-1,Math.min(1,data[i]));out[i-start]=sample<0?sample*32768:sample*32767;}
+      return out;
+    };
+    for(let start=0;start<buffer.length;start+=1152){
+      const end=Math.min(start+1152,buffer.length),l=toInt16(left,start,end);
+      const encoded=channels===2?encoder.encodeBuffer(l,toInt16(right,start,end)):encoder.encodeBuffer(l);
+      if(encoded.length)chunks.push(new Uint8Array(encoded));
+    }
+    const tail=encoder.flush();if(tail.length)chunks.push(new Uint8Array(tail));
+    const blob=new Blob(chunks,{type:'audio/mpeg'});
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download=(baseName.replace(/\.[^.]+$/,'')||'audio')+'.mp3';
+    document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
 
-  fileInput.addEventListener('change', () => {
-    selectedFile = fileInput.files && fileInput.files[0] || null;
-    if (!selectedFile) {
-      info.textContent = 'Chưa chọn tệp.';
-      mp4Button.disabled = true;
-      mp3Button.disabled = true;
-      return;
-    }
-    const isMp4 = selectedFile.type === 'video/mp4' || /\.mp4$/i.test(selectedFile.name);
-    const isAudio = selectedFile.type.startsWith('audio/');
-    info.textContent = selectedFile.name + ' · ' + (selectedFile.size / 1024 / 1024).toFixed(2) + ' MB';
-    mp4Button.disabled = !isMp4;
-    mp3Button.disabled = !isAudio;
-    report(isMp4
-      ? 'Đã nhận tệp MP4. Bạn có thể tải lại bản gốc; chưa có chức năng đổi độ phân giải.'
-      : isAudio
-        ? 'Đã nhận tệp âm thanh. Có thể chuyển sang MP3 nếu trình duyệt giải mã được định dạng này.'
-        : 'Loại tệp chưa được hỗ trợ. Hãy chọn MP4 hoặc tệp âm thanh.', !isMp4 && !isAudio);
-  });
+  async function decodeAudioFile(file){
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)throw new Error('Trình duyệt không hỗ trợ xử lý âm thanh.');
+    const context=new AudioCtx();
+    try{return await context.decodeAudioData(await file.arrayBuffer());}
+    finally{await context.close();}
+  }
 
-  mp4Button.addEventListener('click', () => {
-    if (!selectedFile || mp4Button.disabled) return;
-    const url = URL.createObjectURL(selectedFile);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = selectedFile.name.toLowerCase().endsWith('.mp4') ? selectedFile.name : 'video.mp4';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    report('Đã tạo lượt tải bản MP4 gốc từ tệp bạn chọn. TTDL không lấy video từ TikTok.');
-  });
-
-  mp3Button.addEventListener('click', async () => {
-    if (!selectedFile || !selectedFile.type.startsWith('audio/')) return;
-    if (selectedFile.size > 25 * 1024 * 1024) {
-      report('Tệp vượt quá 25 MB. Hãy chọn tệp nhỏ hơn để tránh quá tải bộ nhớ trình duyệt.', true);
-      return;
+  async function extractVideoAudio(file){
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)throw new Error('Trình duyệt không hỗ trợ xử lý âm thanh.');
+    const video=document.createElement('video');
+    const objectUrl=URL.createObjectURL(file);
+    video.preload='auto';video.playsInline=true;video.src=objectUrl;
+    video.style.position='fixed';video.style.width='2px';video.style.height='2px';video.style.opacity='0';video.style.pointerEvents='none';
+    document.body.appendChild(video);
+    let stream=null,recorder=null;
+    try{
+      await new Promise((resolve,reject)=>{
+        video.onloadedmetadata=()=>resolve();
+        video.onerror=()=>reject(new Error('Không đọc được video. Hãy thử tệp MP4 khác.'));
+      });
+      if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error('Không xác định được thời lượng video.');
+      if(video.duration>600)throw new Error('Video dài hơn 10 phút. Hãy chọn tệp ngắn hơn.');
+      if(typeof video.captureStream!=='function'&&typeof video.mozCaptureStream!=='function')
+        throw new Error('Trình duyệt này chưa hỗ trợ trích xuất âm thanh từ video. Hãy thử Chrome hoặc Edge trên máy tính.');
+      stream=(video.captureStream||video.mozCaptureStream).call(video);
+      const tracks=stream.getAudioTracks();
+      if(!tracks.length)throw new Error('Video không có luồng âm thanh để trích xuất.');
+      if(!window.MediaRecorder)throw new Error('Trình duyệt không hỗ trợ ghi luồng âm thanh.');
+      const mime=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(type=>MediaRecorder.isTypeSupported(type));
+      if(!mime)throw new Error('Trình duyệt không hỗ trợ định dạng trung gian âm thanh cần thiết.');
+      const audioStream=new MediaStream(tracks);
+      const parts=[];
+      recorder=new MediaRecorder(audioStream,{mimeType:mime,audioBitsPerSecond:160000});
+      const finished=new Promise((resolve,reject)=>{
+        recorder.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data);};
+        recorder.onerror=()=>reject(new Error('Có lỗi khi đọc luồng âm thanh từ video.'));
+        recorder.onstop=()=>resolve(new Blob(parts,{type:mime}));
+      });
+      recorder.start(1000);
+      await video.play();
+      await new Promise((resolve,reject)=>{
+        video.onended=resolve;
+        video.onerror=()=>reject(new Error('Video bị gián đoạn trong khi trích xuất.'));
+      });
+      if(recorder.state!=='inactive')recorder.stop();
+      const recorded=await finished;
+      if(!recorded.size)throw new Error('Không thu được âm thanh. Video có thể không có tiếng.');
+      return await decodeAudioFile(recorded);
+    }finally{
+      if(recorder&&recorder.state!=='inactive')recorder.stop();
+      if(stream)stream.getTracks().forEach(track=>track.stop());
+      video.pause();video.removeAttribute('src');video.load();video.remove();URL.revokeObjectURL(objectUrl);
     }
-    if (!window.lamejs || !window.lamejs.Mp3Encoder) {
-      report('Không tải được bộ mã hóa MP3. Kiểm tra kết nối rồi tải lại trang.', true);
-      return;
-    }
-    mp3Button.disabled = true;
-    mp4Button.disabled = true;
-    report('Đang đọc và giải mã âm thanh...');
-    let audioContext;
-    try {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) throw new Error('Trình duyệt không hỗ trợ xử lý âm thanh.');
-      audioContext = new AudioContextClass();
-      const decoded = await audioContext.decodeAudioData(await selectedFile.arrayBuffer());
-      if (decoded.duration > 600) throw new Error('Tệp dài hơn 10 phút. Hãy chọn tệp ngắn hơn.');
-      const channels = Math.min(2, decoded.numberOfChannels);
-      const targetRate = 44100;
-      let audioBuffer = decoded;
+  }
 
-      if (decoded.sampleRate !== targetRate) {
-        const OfflineContext = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-        if (!OfflineContext) throw new Error('Trình duyệt không hỗ trợ đổi tần số lấy mẫu.');
-        const targetLength = Math.ceil(decoded.length * targetRate / decoded.sampleRate);
-        const offline = new OfflineContext(channels, targetLength, targetRate);
-        const source = offline.createBufferSource();
-        source.buffer = decoded;
-        source.connect(offline.destination);
-        source.start(0);
-        audioBuffer = await offline.startRendering();
+  mp3Button.addEventListener('click',async()=>{
+    if(!selectedFile||(!isMp4(selectedFile)&&!isAudio(selectedFile)))return;
+    if(selectedFile.size>100*1024*1024){report('Tệp vượt quá 100 MB. Hãy chọn tệp nhỏ hơn để tránh quá tải bộ nhớ.',true);return;}
+    setBusy(true);
+    try{
+      let audio;
+      if(isAudio(selectedFile)){
+        report('Đang đọc và giải mã âm thanh...');
+        audio=await decodeAudioFile(selectedFile);
+      }else{
+        report('Đang phát video trong trình duyệt để trích xuất âm thanh. Quá trình diễn ra theo thời lượng video...');
+        audio=await extractVideoAudio(selectedFile);
       }
-
-      const encoder = new lamejs.Mp3Encoder(channels, targetRate, 128);
-      const chunks = [];
-      const left = audioBuffer.getChannelData(0);
-      const right = channels === 2 ? audioBuffer.getChannelData(1) : null;
-      const chunkSize = 1152;
-      const toInt16 = (data, start, end) => {
-        const result = new Int16Array(end - start);
-        for (let i = start; i < end; i++) {
-          const sample = Math.max(-1, Math.min(1, data[i]));
-          result[i - start] = sample < 0 ? sample * 32768 : sample * 32767;
-        }
-        return result;
-      };
-      for (let start = 0; start < audioBuffer.length; start += chunkSize) {
-        const end = Math.min(start + chunkSize, audioBuffer.length);
-        const leftChunk = toInt16(left, start, end);
-        const encoded = channels === 2
-          ? encoder.encodeBuffer(leftChunk, toInt16(right, start, end))
-          : encoder.encodeBuffer(leftChunk);
-        if (encoded.length) chunks.push(new Uint8Array(encoded));
-      }
-      const finalChunk = encoder.flush();
-      if (finalChunk.length) chunks.push(new Uint8Array(finalChunk));
-      const mp3Blob = new Blob(chunks, { type: 'audio/mpeg' });
-      const url = URL.createObjectURL(mp3Blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = (selectedFile.name.replace(/\.[^.]+$/, '') || 'audio') + '.mp3';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
-      report('Chuyển đổi MP3 hoàn tất. Âm thanh được xử lý cục bộ trên thiết bị của bạn.');
-    } catch (error) {
-      report('Không thể chuyển đổi: ' + error.message, true);
-    } finally {
-      if (audioContext) await audioContext.close();
-      mp3Button.disabled = !selectedFile || !selectedFile.type.startsWith('audio/');
-      mp4Button.disabled = !selectedFile || !(selectedFile.type === 'video/mp4' || /\.mp4$/i.test(selectedFile.name));
-    }
+      if(audio.duration>600)throw new Error('Âm thanh dài hơn 10 phút. Hãy chọn tệp ngắn hơn.');
+      report('Đang mã hóa MP3...');
+      await encodeMp3(audio,selectedFile.name);
+      report('Hoàn tất! Tệp MP3 đã được tạo ngay trên thiết bị của bạn.');
+    }catch(error){report('Không thể chuyển đổi: '+error.message,true);}
+    finally{setBusy(false);}
   });
 })();
