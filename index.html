@@ -16,7 +16,7 @@ header{height:72px;background:#fff;border-bottom:1px solid var(--line);display:f
 .main-card{max-width:760px;margin:28px auto 24px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,32px);box-shadow:0 14px 40px rgba(29,42,82,.06)}
 .label{display:block;font-weight:750;font-size:14px;margin:0 0 8px}.urlrow{display:flex;gap:9px}.urlrow input{min-width:0;flex:1;border:1px solid #dce2ee;border-radius:12px;padding:15px 14px;font:inherit;outline:none}.urlrow input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #5367e81c}.paste{border:1px solid var(--line);background:#f6f7fb;border-radius:12px;padding:0 15px;font-weight:700;cursor:pointer;color:#46516a}
 .primary{width:100%;border:0;border-radius:13px;padding:16px;background:linear-gradient(110deg,var(--blue),var(--blue2));color:white;font:inherit;font-weight:800;font-size:16px;cursor:pointer}.primary:disabled{opacity:.6;cursor:wait}
-.notice{margin:14px 0 0;padding:12px 14px;border-radius:11px;background:#f7f8fc;color:var(--muted);font-size:13px}.status{display:none;margin-top:14px;padding:13px;border-radius:11px;background:#fff8e8;color:#795510;font-size:14px}.status.show{display:block}.preview{margin-top:18px}.preview-frame{width:min(100%,360px);aspect-ratio:9/16;margin:0 auto;border:0;border-radius:16px;display:block;background:#111}.preview-note{font-size:13px;color:var(--muted);text-align:center;margin:10px 0 0}
+.notice{margin:14px 0 0;padding:12px 14px;border-radius:11px;background:#f7f8fc;color:var(--muted);font-size:13px}.status{display:none;margin-top:14px;padding:13px;border-radius:11px;background:#fff8e8;color:#795510;font-size:14px}.status.show{display:block}.preview{margin-top:18px}.preview-frame{width:min(100%,360px);aspect-ratio:9/16;margin:0 auto;border:0;border-radius:16px;display:block;background:#111}.preview-note{font-size:13px;color:var(--muted);text-align:center;margin:10px 0 0}.download-actions{margin-top:16px}.open-tiktok{display:block;text-align:center;text-decoration:none;border-radius:12px;padding:14px;background:#172033;color:#fff;font-weight:800}.download-actions[hidden]{display:none}
 .features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:30px 0}.feature{background:white;border:1px solid var(--line);border-radius:16px;padding:18px}.feature .ico{font-size:23px}.feature h3{margin:7px 0 4px;font-size:16px}.feature p{margin:0;color:var(--muted);font-size:13px}
 .section{margin:38px 0}.section h2{font-size:23px;letter-spacing:-.5px}.section p,.section li{color:var(--muted)}.faq{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0}.faq strong{display:block;margin-bottom:4px}
 footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:13px}.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
@@ -32,7 +32,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
   <section class="hero">
     <span class="eyebrow">NHANH · ĐƠN GIẢN · DỄ DÙNG</span>
     <h1>Xem trước video TikTok</h1>
-    <p>Dán liên kết TikTok để TTDL tự động nhận diện và hiển thị video xem trước. Chỉ sử dụng nội dung bạn có quyền sử dụng.</p>
+    <p>Dán liên kết TikTok để TTDL nhận diện và xem trước. Việc tải tệp chỉ khả dụng khi TikTok cung cấp tùy chọn chính thức hoặc có nguồn tải được ủy quyền.</p>
   </section>
   <div class="ad" aria-label="Vị trí quảng cáo">VỊ TRÍ QUẢNG CÁO 1 · 728 × 90 (có thể thay bằng mã quảng cáo sau)</div>
   <section class="main-card" aria-label="Công cụ TikTok">
@@ -42,9 +42,10 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
       <button class="paste" id="pasteBtn" type="button">Dán liên kết</button>
     </div>
     <button class="primary" id="submitBtn" type="button">Xử lý lại liên kết</button>
-    <div class="notice">Video sẽ tự động hiển thị sau khi bạn dán liên kết. Không nhập mật khẩu hoặc mã đăng nhập TikTok.</div><div class="notice" id="qualityNotice">Chất lượng tải: chưa có dữ liệu chất lượng từ nguồn video. TTDL sẽ chỉ hiển thị các mức chất lượng mà nguồn hợp lệ thực sự cung cấp.</div>
+    <div class="notice">Video sẽ tự động hiển thị sau khi bạn dán liên kết. Không nhập mật khẩu hoặc mã đăng nhập TikTok.</div><div class="notice" id="qualityNotice">TTDL chưa nhận được tệp MP4 từ nguồn tải được ủy quyền. Công cụ sẽ không tự lấy luồng video hoặc vượt cài đặt tải xuống của TikTok.</div>
     <div class="status" id="status" role="status"></div>
     <section id="preview" class="preview" aria-label="Xem trước video TikTok" hidden></section>
+    <div id="downloadActions" class="download-actions" hidden><a id="openTikTokBtn" class="open-tiktok" target="_blank" rel="noopener noreferrer">Mở video trên TikTok</a><p class="preview-note">Nếu TikTok hiển thị tùy chọn “Lưu video”, bạn có thể dùng tùy chọn đó. Nếu người đăng tắt tải xuống hoặc nền tảng không cung cấp tệp, TTDL không thể tạo bản tải thay thế. Với video của chính bạn, hãy dùng tệp gốc trong thiết bị hoặc công cụ tải dữ liệu chính thức của TikTok.</p></div>
   </section>
   <div class="ad" aria-label="Vị trí quảng cáo">VỊ TRÍ QUẢNG CÁO 2 · KHU VỰC NỘI DUNG</div>
   <section id="features" class="features">
@@ -54,12 +55,12 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
   </section>
   <section id="guide" class="section">
     <h2>Cách sử dụng</h2>
-    <ol><li>Mở video TikTok bạn có quyền sử dụng.</li><li>Sao chép liên kết video.</li><li>Dán liên kết vào ô phía trên.</li><li>TTDL tự động nhận diện và hiển thị video xem trước nếu liên kết hợp lệ và video còn khả dụng.</li></ol>
+    <ol><li>Mở video TikTok bạn có quyền sử dụng.</li><li>Sao chép liên kết video.</li><li>Dán liên kết vào ô phía trên.</li><li>TTDL tự động nhận diện và hiển thị video xem trước nếu liên kết hợp lệ và video còn khả dụng.</li><li>Nhấn “Mở video trên TikTok” để dùng tùy chọn lưu chính thức nếu người đăng cho phép.</li></ol>
   </section>
   <div class="ad" aria-label="Vị trí quảng cáo">VỊ TRÍ QUẢNG CÁO 3 · TRƯỚC CHÂN TRANG</div>
   <section id="about" class="section">
     <h2>Câu hỏi thường gặp</h2>
-    <div class="faq"><strong>Có thể tải mọi video không?</strong><span>Không. Quyền truy cập phụ thuộc nền tảng, quyền sở hữu, cài đặt riêng tư và API được cấp.</span></div>
+    <div class="faq"><strong>Có thể tải mọi video không?</strong><span>Không. TTDL không vượt cài đặt tải xuống, quyền riêng tư hoặc cơ chế bảo vệ của TikTok. Nếu TikTok không cung cấp tùy chọn lưu và không có nguồn được ủy quyền, video không thể tải qua TTDL.</span></div>
     <div class="faq"><strong>Trang có cần mật khẩu TikTok không?</strong><span>Không. TTDL không yêu cầu mật khẩu, mã OTP hoặc thông tin đăng nhập TikTok.</span></div>
     <div class="faq"><strong>Vì sao một số liên kết TikTok không xử lý được?</strong><span>Video riêng tư, bị giới hạn truy cập, bị gỡ hoặc nguồn video không khả dụng có thể không được hỗ trợ.</span></div>
   </section>
@@ -81,7 +82,7 @@ function showStatus(message,warning=false){
   statusBox.style.color=warning?'#80520d':'#24623c';
   statusBox.classList.add('show');
 }
-function clearPreview(){previewBox.replaceChildren();previewBox.hidden=true;}
+function clearPreview(){previewBox.replaceChildren();previewBox.hidden=true;document.getElementById("downloadActions").hidden=true;}
 function validTikTokVideoUrl(value){
   try{
     const u=new URL(value);
@@ -103,6 +104,12 @@ function renderPreview(data){
   const note=document.createElement('p');note.className='preview-note';
   note.textContent='Video được phát bằng trình phát nhúng chính thức của TikTok. TTDL không lưu trữ video.';
   previewBox.replaceChildren(frame,note);previewBox.hidden=false;
+  const original=p.resolved_url||p.original_url;
+  const safeOriginal=new URL(original);
+  if(safeOriginal.protocol==='https:' && ['tiktok.com','www.tiktok.com','m.tiktok.com'].includes(safeOriginal.hostname.toLowerCase())){
+    const action=document.getElementById('downloadActions');
+    const link=document.getElementById('openTikTokBtn');link.href=safeOriginal.toString();action.hidden=false;
+  }
 }
 let previewTimer=null;
 let lastRequestedUrl='';
@@ -121,7 +128,7 @@ async function loadPreview(){
     renderPreview(data);
     showStatus('Đã tìm thấy video. Hãy xem trước để xác nhận đúng nội dung.',false);
     const quality=document.getElementById('qualityNotice');
-    if(quality) quality.textContent='Chất lượng tải: nguồn hiện tại chưa cung cấp danh sách độ phân giải có thể tải. TTDL sẽ không hiển thị lựa chọn chất lượng giả.';
+    if(quality) quality.textContent='Chưa có tệp MP4 từ nguồn tải được ủy quyền. Dùng nút “Mở video trên TikTok” để kiểm tra tùy chọn lưu chính thức nếu có.';
   }catch(error){
     lastRequestedUrl='';
     showStatus('Không thể tạo bản xem trước: '+error.message,true);
@@ -138,7 +145,6 @@ input.addEventListener('paste',()=>{
 });
 button.addEventListener('click',()=>{lastRequestedUrl='';loadPreview();});
 </script>
-<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
-<script src="media-tools.js"></script>
+
 </body>
 </html>
