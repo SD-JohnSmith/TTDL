@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f8fc">
-<title>TTDL – Tải video TikTok</title>
+<title>TTDL – Xem trước video TikTok</title>
 <style>
 :root{--ink:#172033;--muted:#68738a;--line:#e5e9f2;--blue:#5367e8;--blue2:#7959e8;--bg:#f7f8fc;--card:#fff;--soft:#f0f3ff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
@@ -61,7 +61,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
 
   <section id="guide" class="section">
     <h2>Cách sử dụng</h2>
-    <ol><li>Mở video TikTok bạn có quyền sử dụng.</li><li>Sao chép liên kết video.</li><li>Dán liên kết vào ô phía trên và nhấn “Kiểm tra liên kết”.</li><li>Nếu máy chủ hỗ trợ liên kết đó, làm theo hướng dẫn tiếp theo.</li></ol>
+    <ol><li>Mở video TikTok bạn có quyền sử dụng.</li><li>Sao chép liên kết video.</li><li>Dán liên kết vào ô phía trên và nhấn “Xem trước video”.</li><li>Video sẽ hiển thị bên dưới bằng trình phát chính thức của TikTok nếu liên kết hợp lệ và video còn khả dụng.</li></ol>
   </section>
 
   <div class="ad" aria-label="Vị trí quảng cáo">VỊ TRÍ QUẢNG CÁO 3 · TRƯỚC CHÂN TRANG</div>
@@ -101,12 +101,13 @@ function validTikTokVideoUrl(value){
     const u=new URL(value);
     const allowed=['tiktok.com','www.tiktok.com','m.tiktok.com','vm.tiktok.com','vt.tiktok.com'];
     return u.protocol==='https:' && allowed.includes(u.hostname.toLowerCase()) &&
-      !u.username && !u.password && (!u.port || u.port==='443');
+      !u.username && !u.password && (!u.port || u.port==='443') &&
+      /^\/@[^/]+\/video\/\d+\/?$/.test(u.pathname);
   }catch{return false;}
 }
 function renderPreview(data){
   const p=data?.preview;
-  if(!p || typeof p.video_id!=='string' || !/^\\d+$/.test(p.video_id) ||
+  if(!p || typeof p.video_id!=='string' || !/^\d+$/.test(p.video_id) ||
      typeof p.embed_url!=='string') throw new Error('Dữ liệu xem trước không hợp lệ.');
   const embed=new URL(p.embed_url);
   if(embed.protocol!=='https:' || embed.hostname!=='www.tiktok.com' ||
@@ -132,7 +133,7 @@ button.addEventListener('click',async()=>{
   const url=input.value.trim();
   clearPreview();
   if(!validTikTokVideoUrl(url)){
-    showStatus('Vui lòng nhập liên kết HTTPS TikTok hợp lệ.',true);
+    showStatus('Vui lòng nhập liên kết video TikTok đầy đủ (dạng /@tên_tài_khoản/video/ID).',true);
     return;
   }
   button.disabled=true;
