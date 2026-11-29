@@ -32,7 +32,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
   <section class="hero">
     <span class="eyebrow">NHANH · ĐƠN GIẢN · DỄ DÙNG</span>
     <h1>Xem trước video TikTok</h1>
-    <p>Dán liên kết video TikTok để xem trước bằng trình phát nhúng chính thức. Chỉ sử dụng nội dung bạn sở hữu hoặc được phép sử dụng.</p>
+    <p>Dán liên kết TikTok để TTDL tự động nhận diện và hiển thị video xem trước. Chỉ sử dụng nội dung bạn có quyền sử dụng.</p>
   </section>
   <div class="ad" aria-label="Vị trí quảng cáo">VỊ TRÍ QUẢNG CÁO 1 · 728 × 90 (có thể thay bằng mã quảng cáo sau)</div>
   <section class="main-card" aria-label="Công cụ TikTok">
@@ -41,8 +41,8 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
       <input id="videoUrl" type="url" placeholder="Dán liên kết TikTok tại đây..." autocomplete="url">
       <button class="paste" id="pasteBtn" type="button">Dán liên kết</button>
     </div>
-    <button class="primary" id="submitBtn" type="button">Xem trước video</button>
-    <div class="notice">Chỉ hỗ trợ liên kết TikTok công khai mà máy chủ có thể truy cập. Không nhập mật khẩu hoặc mã đăng nhập TikTok.</div>
+    <button class="primary" id="submitBtn" type="button">Xử lý lại liên kết</button>
+    <div class="notice">Video sẽ tự động hiển thị sau khi bạn dán liên kết. Không nhập mật khẩu hoặc mã đăng nhập TikTok.</div><div class="notice" id="qualityNotice">Chất lượng tải: chưa có dữ liệu chất lượng từ nguồn video. TTDL sẽ chỉ hiển thị các mức chất lượng mà nguồn hợp lệ thực sự cung cấp.</div>
     <div class="status" id="status" role="status"></div>
     <section id="preview" class="preview" aria-label="Xem trước video TikTok" hidden></section>
   </section>
@@ -54,7 +54,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
   </section>
   <section id="guide" class="section">
     <h2>Cách sử dụng</h2>
-    <ol><li>Mở video TikTok bạn có quyền sử dụng.</li><li>Sao chép liên kết video.</li><li>Dán liên kết vào ô phía trên và nhấn “Xem trước video”.</li><li>Video sẽ hiển thị bên dưới bằng trình phát chính thức của TikTok nếu liên kết hợp lệ và video còn khả dụng.</li></ol>
+    <ol><li>Mở video TikTok bạn có quyền sử dụng.</li><li>Sao chép liên kết video.</li><li>Dán liên kết vào ô phía trên.</li><li>TTDL tự động nhận diện và hiển thị video xem trước nếu liên kết hợp lệ và video còn khả dụng.</li></ol>
   </section>
   <div class="ad" aria-label="Vị trí quảng cáo">VỊ TRÍ QUẢNG CÁO 3 · TRƯỚC CHÂN TRANG</div>
   <section id="about" class="section">
@@ -72,7 +72,7 @@ const previewBox=document.getElementById('preview');
 const button=document.getElementById('submitBtn');
 const API_URL="https://ttfy-backend.dangdntn8.workers.dev/api/preview";
 document.getElementById('pasteBtn').addEventListener('click',async()=>{
-  try{input.value=await navigator.clipboard.readText();input.focus();}
+  try{input.value=await navigator.clipboard.readText();input.focus();input.dispatchEvent(new Event('input',{bubbles:true}));}
   catch{showStatus('Trình duyệt chưa cho phép đọc clipboard. Hãy nhấn giữ và chọn Dán.',true);}
 });
 function showStatus(message,warning=false){
@@ -104,18 +104,39 @@ function renderPreview(data){
   note.textContent='Video được phát bằng trình phát nhúng chính thức của TikTok. TTDL không lưu trữ video.';
   previewBox.replaceChildren(frame,note);previewBox.hidden=false;
 }
-button.addEventListener('click',async()=>{
-  const url=input.value.trim();clearPreview();
-  if(!validTikTokVideoUrl(url)){showStatus('Vui lòng nhập link video TikTok đầy đủ hoặc link rút gọn từ vt.tiktok.com / vm.tiktok.com.',true);return;}
-  button.disabled=true;button.textContent='Đang tạo bản xem trước...';
+let previewTimer=null;
+let lastRequestedUrl='';
+async function loadPreview(){
+  const url=input.value.trim();
+  if(url===lastRequestedUrl && !previewBox.hidden) return;
+  clearPreview();
+  if(!url){statusBox.classList.remove('show');return;}
+  if(!validTikTokVideoUrl(url)){showStatus('Liên kết chưa hợp lệ. Hãy dán URL video TikTok đầy đủ hoặc link rút gọn được hỗ trợ.',true);return;}
+  lastRequestedUrl=url;
+  button.disabled=true;button.textContent='Đang nhận diện video...';
   try{
     const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
     const data=await response.json();
     if(!response.ok || !data.success) throw new Error(data.message||'Không thể tạo bản xem trước.');
-    renderPreview(data);showStatus('Đã nhận diện video. Bạn có thể xem trước bên dưới.',false);
-  }catch(error){showStatus('Không thể tạo bản xem trước: '+error.message,true);}
-  finally{button.disabled=false;button.textContent='Xem trước video';}
+    renderPreview(data);
+    showStatus('Đã tìm thấy video. Hãy xem trước để xác nhận đúng nội dung.',false);
+    const quality=document.getElementById('qualityNotice');
+    if(quality) quality.textContent='Chất lượng tải: nguồn hiện tại chưa cung cấp danh sách độ phân giải có thể tải. TTDL sẽ không hiển thị lựa chọn chất lượng giả.';
+  }catch(error){
+    lastRequestedUrl='';
+    showStatus('Không thể tạo bản xem trước: '+error.message,true);
+  }finally{button.disabled=false;button.textContent='Xử lý lại liên kết';}
+}
+input.addEventListener('input',()=>{
+  clearTimeout(previewTimer);
+  lastRequestedUrl='';
+  previewTimer=setTimeout(loadPreview,500);
 });
+input.addEventListener('paste',()=>{
+  clearTimeout(previewTimer);
+  setTimeout(loadPreview,0);
+});
+button.addEventListener('click',()=>{lastRequestedUrl='';loadPreview();});
 </script>
 <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 <script src="media-tools.js"></script>
