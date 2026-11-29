@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f8fc">
-<title>TTDL – Xem trước video TikTok</title>
+<title>TTDL – Công cụ video TikTok</title>
 <style>
 :root{--ink:#172033;--muted:#68738a;--line:#e5e9f2;--blue:#5367e8;--blue2:#7959e8;--bg:#f7f8fc;--card:#fff;--soft:#f0f3ff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
@@ -31,8 +31,8 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
 <main class="wrap">
   <section class="hero">
     <span class="eyebrow">NHANH · ĐƠN GIẢN · DỄ DÙNG</span>
-    <h1>Xem trước video TikTok</h1>
-    <p>Dán liên kết TikTok để TTDL nhận diện và xem trước. Việc tải tệp chỉ khả dụng khi TikTok cung cấp tùy chọn chính thức hoặc có nguồn tải được ủy quyền.</p>
+    <h1>Công cụ video TikTok</h1>
+    <p>Dán liên kết TikTok để nhận diện và xem trước video. TTDL cũng hỗ trợ xử lý tệp MP4 và chuyển âm thanh sang MP3 ngay trên thiết bị.</p>
   </section>
   <div class="ad" aria-label="Vị trí quảng cáo">VỊ TRÍ QUẢNG CÁO 1 · 728 × 90 (có thể thay bằng mã quảng cáo sau)</div>
   <section class="main-card" aria-label="Công cụ TikTok">
@@ -41,8 +41,8 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
       <input id="videoUrl" type="url" placeholder="Dán liên kết TikTok tại đây..." autocomplete="url">
       <button class="paste" id="pasteBtn" type="button">Dán liên kết</button>
     </div>
-    <button class="primary" id="submitBtn" type="button">Xử lý lại liên kết</button>
-    <div class="notice">Video sẽ tự động hiển thị sau khi bạn dán liên kết. Không nhập mật khẩu hoặc mã đăng nhập TikTok.</div><div class="notice" id="qualityNotice">TTDL chưa nhận được tệp MP4 từ nguồn tải được ủy quyền. Công cụ sẽ không tự lấy luồng video hoặc vượt cài đặt tải xuống của TikTok.</div>
+    <button class="primary" id="submitBtn" type="button">Xử lý liên kết</button>
+    <div class="notice">Video sẽ tự động hiển thị sau khi bạn dán liên kết. Không nhập mật khẩu hoặc mã đăng nhập TikTok.</div><div class="notice" id="qualityNotice">TTDL chưa có nguồn MP4 trực tiếp được cấp phép từ TikTok. Công cụ MP4/MP3 bên dưới xử lý tệp do bạn chọn ngay trên thiết bị.</div>
     <div class="status" id="status" role="status"></div>
     <section id="preview" class="preview" aria-label="Xem trước video TikTok" hidden></section>
     <div id="downloadActions" class="download-actions" hidden><a id="openTikTokBtn" class="open-tiktok" target="_blank" rel="noopener noreferrer">Mở video trên TikTok</a><p class="preview-note">Nếu TikTok hiển thị tùy chọn “Lưu video”, bạn có thể dùng tùy chọn đó. Nếu người đăng tắt tải xuống hoặc nền tảng không cung cấp tệp, TTDL không thể tạo bản tải thay thế. Với video của chính bạn, hãy dùng tệp gốc trong thiết bị hoặc công cụ tải dữ liệu chính thức của TikTok.</p></div>
