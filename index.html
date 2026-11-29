@@ -18,6 +18,12 @@ header{height:72px;background:#fff;border-bottom:1px solid var(--line);display:f
 .label{display:block;font-weight:750;font-size:14px;margin:0 0 8px}.urlrow{display:flex;gap:9px}.urlrow input{min-width:0;flex:1;border:1px solid #dce2ee;border-radius:12px;padding:15px 14px;font:inherit;outline:none}.urlrow input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #5367e81c}.paste{border:1px solid var(--line);background:#f6f7fb;border-radius:12px;padding:0 15px;font-weight:700;cursor:pointer;color:#46516a}
 .options{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:18px 0 20px;color:var(--muted);font-size:14px}.options label{display:flex;align-items:center;gap:7px}.options select{border:1px solid var(--line);border-radius:9px;padding:8px;background:white;color:var(--ink);font:inherit}
 .primary{width:100%;border:0;border-radius:13px;padding:16px;background:linear-gradient(110deg,var(--blue),var(--blue2));color:white;font:inherit;font-weight:800;font-size:16px;cursor:pointer}.primary:hover{filter:brightness(1.04)}.primary:disabled{opacity:.6;cursor:wait}
+.download-tools{margin-top:20px;padding:18px;border:1px solid var(--line);border-radius:16px;background:#fbfcff}
+.download-tools h2{font-size:19px;margin:0 0 5px}.tools-subtitle,.tools-hint{font-size:13px;color:var(--muted);margin:0 0 14px}
+.tool-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}
+.tool-row label{font-weight:700;font-size:14px}.tool-row select{min-width:145px;border:1px solid var(--line);border-radius:10px;padding:10px;background:white;color:var(--ink);font:inherit}
+.download-action{width:100%;border:0;border-radius:12px;padding:14px;background:#e9ecf5;color:#69738a;font:inherit;font-weight:800;cursor:not-allowed}
+.tools-hint{margin:12px 0 0;line-height:1.5}
 .notice{margin:14px 0 0;padding:12px 14px;border-radius:11px;background:#f7f8fc;color:var(--muted);font-size:13px}.status{display:none;margin-top:14px;padding:13px;border-radius:11px;background:#fff8e8;color:#795510;font-size:14px}.status.show{display:block}.preview{margin-top:18px}.preview-frame{width:min(100%,360px);aspect-ratio:9/16;margin:0 auto;border:0;border-radius:16px;display:block;background:#111}.preview-note{font-size:13px;color:var(--muted);text-align:center;margin:10px 0 0}
 .features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:30px 0}.feature{background:white;border:1px solid var(--line);border-radius:16px;padding:18px}.feature .ico{font-size:23px}.feature h3{margin:7px 0 4px;font-size:16px}.feature p{margin:0;color:var(--muted);font-size:13px}
 .section{margin:38px 0}.section h2{font-size:23px;letter-spacing:-.5px}.section p,.section li{color:var(--muted)}.faq{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0}.faq strong{display:block;margin-bottom:4px}
@@ -47,6 +53,30 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
     </div>
     <button class="primary" id="submitBtn" type="button">Xem trước video</button>
     <div class="notice">Chỉ hỗ trợ liên kết TikTok công khai mà máy chủ có thể truy cập. Không nhập mật khẩu hoặc mã đăng nhập TikTok.</div>
+    <div class="download-tools" id="downloadTools" aria-label="Công cụ tải xuống">
+      <h2>⬇ Công cụ tải xuống</h2>
+      <p class="tools-subtitle">Tùy chọn chất lượng và định dạng cho nội dung bạn sở hữu hoặc được phép sử dụng.</p>
+      <div class="tool-row">
+        <label for="qualitySelect">Chất lượng video</label>
+        <select id="qualitySelect">
+          <option value="source">Giữ chất lượng gốc</option>
+          <option value="720">720p</option>
+          <option value="540">540p</option>
+          <option value="480">480p</option>
+          <option value="320">320p</option>
+        </select>
+      </div>
+      <div class="tool-row">
+        <label for="formatSelect">Định dạng</label>
+        <select id="formatSelect">
+          <option value="mp4">Video MP4</option>
+          <option value="mp3">Âm thanh MP3</option>
+        </select>
+      </div>
+      <button class="download-action" id="downloadBtn" type="button">Tải xuống</button>
+      <p class="tools-hint" id="downloadHint" role="status">Chưa có nguồn tệp tải xuống được cấp phép. Trình phát nhúng TikTok không cung cấp tệp gốc để TTDL tải hoặc chuyển đổi.</p>
+    </div>
+
     <div class="status" id="status" role="status"></div>
     <section id="preview" class="preview" aria-label="Xem trước video TikTok" hidden></section>
   </section>
@@ -132,6 +162,17 @@ function renderPreview(data){
   previewBox.hidden=false;
 }
 
+document.getElementById('downloadBtn').addEventListener('click',()=>{
+  const format=document.getElementById('formatSelect').value;
+  const quality=document.getElementById('qualitySelect').value;
+  showStatus('Tải '+format.toUpperCase()+' ở chất lượng '+quality+' chưa khả dụng: TTDL chưa có nguồn tệp được cấp phép. Không thể lấy tệp trực tiếp từ trình phát nhúng TikTok.',true);
+});
+document.getElementById('formatSelect').addEventListener('change',()=>{
+  const format=document.getElementById('formatSelect').value;
+  document.getElementById('downloadHint').textContent=format==='mp3'
+    ?'MP3 cần một tệp âm thanh/video đầu vào mà bạn có quyền sử dụng và bộ chuyển đổi được triển khai an toàn. Chức năng đang chờ hoàn thiện.'
+    :'Chất lượng chỉ có thể chọn trong các mức thực sự được nguồn tệp cung cấp. Trình phát nhúng TikTok không cung cấp tệp gốc.';
+});
 button.addEventListener('click',async()=>{
   const url=input.value.trim();
   clearPreview();
